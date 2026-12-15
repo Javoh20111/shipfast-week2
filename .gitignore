@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+out/
+*.pyc
+.DS_Store
+.pytest_cache/
+.env
+# course dataset (not part of the submission)
+data/
