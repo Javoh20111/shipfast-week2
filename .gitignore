@@ -6,4 +6,5 @@ out/
 .pytest_cache/
 .env
 # course dataset (not part of the submission)
-data/
+data/  
+LEARNING.md
