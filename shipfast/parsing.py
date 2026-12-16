@@ -8,6 +8,7 @@ from decimal import Decimal
 EMPTY_VALUES = {"", "-", "n/a", "na", "null", "none"}
 MONEY_NOISE = re.compile(r"\s|\$|so'm|som|uzs|usd|kzt", re.IGNORECASE)
 CENT = Decimal("0.01")
+TASHKENT = dt.timezone(dt.timedelta(hours=5))
 
 def _normalize_number(text: str):
     decimal_sep = thousands_sep = None
@@ -76,8 +77,44 @@ def parse_amount(value) -> Decimal | None:
 
 def parse_datetime(value) -> dt.datetime | None:
     """T2. Any supported timestamp -> NAIVE datetime in Tashkent local time (UTC+5). None if empty."""
-    raise NotImplementedError
+    # Step 4:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"unsupported type: {value!r}")
 
+    text = value.strip()
+    if text == "":
+        return None
+
+    # Step 5: Unix seconds
+    if re.fullmatch(r"[0-9]{9,11}", text):
+        moment = dt.datetime.fromtimestamp(int(text), tz=TASHKENT)
+        return moment.replace(tzinfo=None)
+
+    # Step 6:
+    m = re.fullmatch(r"([0-9./-]{10})[ T]([0-9]{2}:[0-9]{2}(?::[0-9]{2})?)(Z|[+-][0-9]{2}:[0-9]{2})?", text,)
+    if not m:
+        raise ValueError(f"invalid datetime: {value!r}")
+    date_part, time_part, zone = m.groups()
+
+    # Step 7:
+    day = parse_date(date_part)
+    time = dt.time(*[int(part) for part in time_part.split(":")])
+    moment = dt.datetime.combine(day, time)
+
+    if zone is None:
+        return moment
+    
+    if zone == "Z":
+        offset = dt.timedelta(0)
+    else:
+        offset = dt.timedelta(hours=int(zone[1:3]), minutes=int(zone[4:6]))
+        if zone[0] == "-":
+            offset = -offset
+
+    moment = moment.replace(tzinfo=dt.timezone(offset))
+    return moment.astimezone(TASHKENT).replace(tzinfo=None)
 
 def parse_date(value) -> dt.date | None:
     """T2. YYYY-MM-DD, DD.MM.YYYY or MM/DD/YYYY -> date. None if empty."""
