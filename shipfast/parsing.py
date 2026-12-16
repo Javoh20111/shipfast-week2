@@ -81,7 +81,28 @@ def parse_datetime(value) -> dt.datetime | None:
 
 def parse_date(value) -> dt.date | None:
     """T2. YYYY-MM-DD, DD.MM.YYYY or MM/DD/YYYY -> date. None if empty."""
-    raise NotImplementedError
+    # Step 1:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"unsupported type: {value!r}")
+
+    text = value.strip()
+    if text == "":
+        return None
+
+    # Step 2:
+    if m := re.fullmatch(r"([0-9]{4})-([0-9]{2})-([0-9]{2})", text):
+        year, month, day = m.groups()
+    elif m := re.fullmatch(r"([0-9]{2})\.([0-9]{2})\.([0-9]{4})", text):
+        day, month, year = m.groups()
+    elif m := re.fullmatch(r"([0-9]{2})/([0-9]{2})/([0-9]{4})", text):
+        month, day, year = m.groups()
+    else:
+        raise ValueError(f"invalid date: {value!r}")
+
+    # Step 3
+    return dt.date(int(year), int(month), int(day))
 
 
 def parse_weight(value) -> float | None:
