@@ -144,9 +144,47 @@ def parse_date(value) -> dt.date | None:
 
 def parse_weight(value) -> float | None:
     """T3. '1.5', '1,5', '2.25 kg', '1500g' -> kilograms rounded to 3 decimals. None if empty."""
-    raise NotImplementedError
+    # Step 1
+    if value is None: 
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"unsupported type: {value!r}")
+
+    text = value.strip()
+    if text == '':
+        return None
+
+    # Step 2
+    m = re.fullmatch(r"(-?[0-9]+(?:[.,][0-9]+)?)\s*(kg|g)?", text, re.IGNORECASE)
+    if not m:
+        raise ValueError(f"invalid weight: {value!r}")
+
+    number, units = m.groups()
+
+    weight = float(number.replace(",", "."))
+    if units in ("g", "G"):
+        weight = weight/1000
+
+    return round(weight, 3)
+
 
 
 def normalize_phone(value) -> str | None:
     """T3. Any Uzbek phone spelling -> '+998XXXXXXXXX', or None if it isn't a valid Uzbek number."""
-    raise NotImplementedError
+    if value is None: 
+        return None
+    if not isinstance(value, str):
+        return None
+
+    digits = re.sub(r"[^0-9]", "", value)
+    length = len(digits)
+
+
+    if length == 9:
+        return (f"+998{digits}")
+    elif length == 10 and digits.startswith("8"):
+        return (f"+99{digits}")
+    elif length == 12 and digits.startswith("998"):
+        return (f"+{digits}")
+    else:
+        return None

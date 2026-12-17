@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from shipfast.parsing import parse_amount, parse_date, parse_datetime
+from shipfast.parsing import parse_amount, parse_date, parse_datetime, parse_weight, normalize_phone
 
 
 # T1: parse_amount
@@ -104,3 +104,56 @@ def test_datetime_valid(value, expected):
 def test_datetime_invalid(value):
     with pytest.raises(ValueError):
         parse_datetime(value)
+
+
+# T3: parse_weight
+
+@pytest.mark.parametrize("value, expected", [
+    (None, None),
+    ("  ", None),
+    ("1,5", 1.5),
+    ("2.25 kg", 2.25),
+    ("0.7KG", 0.7),
+    ("331 G", 0.331),
+    ("1.844", 1.844),       # 3 decimals, not thousands
+    ("-2", -2.0),           # valid here, T4 rejects it
+])
+def test_weight_valid(value, expected):
+    assert parse_weight(value) == expected
+
+
+@pytest.mark.parametrize("value", ["heavy", "1.2.3", "5 lb", "kg", "1g5", 5])
+def test_weight_invalid(value):
+    with pytest.raises(ValueError):
+        parse_weight(value)
+
+# T3: normalize_phone
+
+@pytest.mark.parametrize("value, expected", [
+    # 12 digits, starting with 998
+    ("+998 90 123 45 67", "+998901234567"),
+    ("998901234567", "+998901234567"),
+    # 9 digits
+    ("90-123-45-67", "+998901234567"),
+    ("(90) 123 4567", "+998901234567"),
+    ("88-942-25-54", "+998889422554"),      # starts with 8, but only 9 digits
+    ("99-890-12-34", "+998998901234"),      # starts with 998, but only 9 digits
+    # 10 digits, starting with 8 (old format)
+    ("8 90 123-45-67", "+998901234567"),
+])
+def test_phone_valid(value, expected):
+    assert normalize_phone(value) == expected
+
+
+@pytest.mark.parametrize("value", [
+    None,
+    "",
+    "n/a",                  # no digits
+    "12345",                # too short
+    "+7 701 123 4567",      # 11 digits, Kazakh number
+    "7 90 123-45-67",       # 10 digits, but doesn't start with 8
+    "+997 90 123 45 67",    # 12 digits, but doesn't start with 998
+    "+998 90 123 45 678",   # 13 digits, too long
+])
+def test_phone_invalid(value):
+    assert normalize_phone(value) is None
