@@ -12,19 +12,19 @@ your code returns is a **naive** `datetime` (no `tzinfo`) in Tashkent local time
 One row per **version** of a shipment. When a shipment changes, the source system appends a new
 row instead of updating the old one. All columns are text.
 
-| Column | Meaning | Examples of what you'll find |
-|---|---|---|
-| `shipment_id` | ShipFast id | `SF-000123`; sometimes empty |
-| `customer_phone` | customer's phone | `+998 90 123 45 67`, `90-123-45-67`, `8 90 123-45-67`, `n/a` |
-| `carrier_code` | carrier (see carriers.json) | `SWF`, `swf`, ` ORZ ` |
-| `origin_city`, `dest_city` | cities | `Tashkent`, `toshkent`, `ТАШКЕНТ`, `  Bukhara ` |
-| `created_at` | when the shipment was created | 6 formats, see §5 |
-| `promised_date` | the date the carrier promised delivery | 3 formats; may be empty |
-| `weight_kg` | parcel weight | `1.5`, `1,5`, `2.25 kg`, `1500g`, `0.7KG` |
-| `cost` | delivery price, in `currency` | `125 000`, `1,250.50`, `1.250,50`, `$12.50`, `98 000 so'm` |
-| `currency` | `UZS`, `USD` or `KZT` | sometimes lower case or with spaces |
-| `status` | shipment status | `Delivered`, ` in transit `, `IN-TRANSIT`, `Canceled` |
-| `updated_at` | when this version was written | always `YYYY-MM-DD HH:MM:SS`, Tashkent time, always valid |
+| Column                         | Meaning                                | Examples of what you'll find                                         |
+| ------------------------------ | -------------------------------------- | -------------------------------------------------------------------- |
+| `shipment_id`                | ShipFast id                            | `SF-000123`; sometimes empty                                       |
+| `customer_phone`             | customer's phone                       | `+998 90 123 45 67`, `90-123-45-67`, `8 90 123-45-67`, `n/a` |
+| `carrier_code`               | carrier (see carriers.json)            | `SWF`, `swf`, `ORZ`                                            |
+| `origin_city`, `dest_city` | cities                                 | `Tashkent`, `toshkent`, `ТАШКЕНТ`, ` Bukhara`         |
+| `created_at`                 | when the shipment was created          | 6 formats, see §5                                                   |
+| `promised_date`              | the date the carrier promised delivery | 3 formats; may be empty                                              |
+| `weight_kg`                  | parcel weight                          | `1.5`, `1,5`, `2.25 kg`, `1500g`, `0.7KG`                  |
+| `cost`                       | delivery price, in `currency`        | `125 000`, `1,250.50`, `1.250,50`, `$12.50`, `98 000 so'm` |
+| `currency`                   | `UZS`, `USD` or `KZT`            | sometimes lower case or with spaces                                  |
+| `status`                     | shipment status                        | `Delivered`, `in transit`, `IN-TRANSIT`, `Canceled`          |
+| `updated_at`                 | when this version was written          | always `YYYY-MM-DD HH:MM:SS`, Tashkent time, always valid          |
 
 **Statuses.** Normalise with: trim, lower-case, replace `-` and spaces with `_`, and spell
 `canceled` as `cancelled`. The valid statuses are: `created`, `in_transit`, `delivered`,
@@ -63,10 +63,10 @@ One file per day. Each line should be one JSON object:
 
 Every request needs the header `X-API-Key: <key>`. Without it the API answers 401.
 
-| Endpoint | Answer |
-|---|---|
+| Endpoint                       | Answer                                                                                                                                                                                        |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /rates?date=YYYY-MM-DD` | `{"date", "base": "USD", "rates": {"UZS": 12791.3, "KZT": 512.9, …}}`: units of each currency for 1 USD. **404** when no rates were published that day (Sundays and public holidays) |
-| `GET /customers?page=N` | `{"items": [...], "page": N, "next_page": N+1 or null}`. Pages start at 1 |
+| `GET /customers?page=N`      | `{"items": [...], "page": N, "next_page": N+1 or null}`. Pages start at 1                                                                                                                   |
 
 Like real APIs, it sometimes fails: 503, 500, 429 (with a `Retry-After` header in seconds), or an
 answer slower than your timeout. Asking again later works.
@@ -74,6 +74,7 @@ answer slower than your timeout. Asking again later works.
 ## 5. Parsing rules
 
 ### Money (`cost`)
+
 - **Empty:** `None`, `""`, whitespace, `-`, `n/a`, `na`, `null`, `none` (case-insensitive) mean
   "no value": return `None`.
 - **Removed before parsing:** whitespace (including the non-breaking spaces U+00A0, U+202F and
@@ -92,28 +93,32 @@ answer slower than your timeout. Asking again later works.
 
 ### Datetimes (`created_at`, event `ts`)
 
-| Input | Meaning |
-|---|---|
-| empty / `None` | `None` |
-| `YYYY-MM-DD HH:MM[:SS]` or with `T` | Tashkent local time |
-| `DD.MM.YYYY HH:MM[:SS]` | Tashkent local time |
-| `MM/DD/YYYY HH:MM[:SS]` | Tashkent local time (this export comes from a US system) |
-| ending in `Z`, or with an offset like `+03:00` | convert to Tashkent time |
-| 9–11 digits | Unix epoch **seconds** (UTC): convert to Tashkent time |
-| anything else, including impossible dates such as `31.11.2026` | `ValueError` |
+| Input                                                            | Meaning                                                      |
+| ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| empty / `None`                                                 | `None`                                                     |
+| `YYYY-MM-DD HH:MM[:SS]` or with `T`                          | Tashkent local time                                          |
+| `DD.MM.YYYY HH:MM[:SS]`                                        | Tashkent local time                                          |
+| `MM/DD/YYYY HH:MM[:SS]`                                        | Tashkent local time (this export comes from a US system)     |
+| ending in `Z`, or with an offset like `+03:00`               | convert to Tashkent time                                     |
+| 9–11 digits                                                     | Unix epoch **seconds** (UTC): convert to Tashkent time |
+| anything else, including impossible dates such as `31.11.2026` | `ValueError`                                               |
 
 Surrounding spaces are ignored. A date without a time is not a valid datetime.
 
 ### Dates (`promised_date`)
+
 `YYYY-MM-DD`, `DD.MM.YYYY` or `MM/DD/YYYY`. Empty means `None`. Anything else raises `ValueError`.
 
 ### Weight (`weight_kg`)
+
 A number with `.` or `,` as the decimal separator, optionally followed by a unit, `kg` or `g`
 (case-insensitive, optional space). No unit means kg. Return kilograms rounded to 3 decimals.
 Empty means `None`. Anything else raises `ValueError`.
 
 ### Phone (`customer_phone`)
+
 Keep the digits only. Then:
+
 - 12 digits starting with `998`: `+` + digits;
 - 9 digits: `+998` + digits;
 - 10 digits starting with `8` (old format): `+998` + the last 9 digits;
