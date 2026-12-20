@@ -3,18 +3,18 @@
 Write your code in `shipfast/`. The stubs fix the module names, function names and arguments:
 **don't rename anything**. The rules referred to here are in `DATASET.md`.
 
-| Task | Function(s) | Module | Points |
-|---|---|---|---|
-| T1 | `parse_amount` | `parsing.py` | 8 |
-| T2 | `parse_datetime`, `parse_date` | `parsing.py` | 10 |
-| T3 | `normalize_phone`, `parse_weight` | `parsing.py` | 4 |
-| T4 | `clean_shipments` | `cleaning.py` | 16 |
-| T5 | `read_events` | `events.py` | 10 |
-| T6 | `delivery_metrics` | `events.py` | 10 |
-| T7 | `ApiClient` | `api.py` | 14 |
-| T8 | `carrier_report` | `report.py` | 10 |
-| T9 | `load_shipments` | `load.py` | 10 |
-| T10 | the pipeline: `python -m shipfast.main` | `main.py` | 8 |
+| Task | Function(s)                               | Module          | Points |
+| ---- | ----------------------------------------- | --------------- | ------ |
+| T1   | `parse_amount`                          | `parsing.py`  | 8      |
+| T2   | `parse_datetime`, `parse_date`        | `parsing.py`  | 10     |
+| T3   | `normalize_phone`, `parse_weight`     | `parsing.py`  | 4      |
+| T4   | `clean_shipments`                       | `cleaning.py` | 16     |
+| T5   | `read_events`                           | `events.py`   | 10     |
+| T6   | `delivery_metrics`                      | `events.py`   | 10     |
+| T7   | `ApiClient`                             | `api.py`      | 14     |
+| T8   | `carrier_report`                        | `report.py`   | 10     |
+| T9   | `load_shipments`                        | `load.py`     | 10     |
+| T10  | the pipeline: `python -m shipfast.main` | `main.py`     | 8      |
 
 ---
 
@@ -46,19 +46,20 @@ wins. Older versions are dropped silently: they are not rejects.
 **Step 3: validate the kept row.** Check in this order and reject with the **first** reason that
 applies:
 
-| Order | Reason | When |
-|---|---|---|
-| 1 | `BAD_DATE` | `created_at` is empty or can't be parsed, or `promised_date` can't be parsed (empty is fine) |
-| 2 | `BAD_WEIGHT` | the weight is empty, can't be parsed, or is ≤ 0 |
-| 3 | `BAD_COST` | the cost is empty, can't be parsed, or is ≤ 0 |
-| 4 | `UNKNOWN_CARRIER` | the carrier code isn't in carriers.json |
-| 5 | `UNKNOWN_CITY` | the origin or destination city is unknown |
-| 6 | `BAD_STATUS` | the status isn't valid after normalisation |
+| Order | Reason              | When                                                                                             |
+| ----- | ------------------- | ------------------------------------------------------------------------------------------------ |
+| 1     | `BAD_DATE`        | `created_at` is empty or can't be parsed, or `promised_date` can't be parsed (empty is fine) |
+| 2     | `BAD_WEIGHT`      | the weight is empty, can't be parsed, or is ≤ 0                                                 |
+| 3     | `BAD_COST`        | the cost is empty, can't be parsed, or is ≤ 0                                                   |
+| 4     | `UNKNOWN_CARRIER` | the carrier code isn't in carriers.json                                                          |
+| 5     | `UNKNOWN_CITY`    | the origin or destination city is unknown                                                        |
+| 6     | `BAD_STATUS`      | the status isn't valid after normalisation                                                       |
 
 If the latest version of a shipment is invalid, the shipment is rejected, even if an older version
 was valid.
 
 **Return** two DataFrames:
+
 - **`clean`**, sorted by `shipment_id`, with exactly these columns:
   - `shipment_id`
   - `customer_phone`: normalised, or `None`
@@ -82,17 +83,18 @@ Read every `*.jsonl` file in `folder` (ignore other files), following DATASET.md
   Tashkent datetime. Sort by `ts`, then `event_id`.
 - **`stats`**: a dict with exactly these keys:
 
-| Key | Meaning |
-|---|---|
-| `files` | number of `.jsonl` files read |
-| `lines` | non-blank lines read |
-| `bad_lines` | bad lines, as defined in §3 |
+| Key            | Meaning                                                         |
+| -------------- | --------------------------------------------------------------- |
+| `files`      | number of `.jsonl` files read                                 |
+| `lines`      | non-blank lines read                                            |
+| `bad_lines`  | bad lines, as defined in §3                                    |
 | `duplicates` | valid lines dropped because their `event_id` was already seen |
-| `events` | rows in `events` |
+| `events`     | rows in `events`                                              |
 
 ## T6 · `delivery_metrics(clean, events) -> DataFrame` (10 points)
 
 One row for **every** shipment in `clean`, sorted by `shipment_id`. Columns:
+
 - **`delivered_at`**: the **earliest** `delivered` event of that shipment whose `ts` is **not
   before** `created_at`. Events before creation come from broken device clocks: ignore them.
   - If the shipment's status is `cancelled`, `delivered_at` is `None` whatever the events say.
@@ -107,7 +109,8 @@ One row for **every** shipment in `clean`, sorted by `shipment_id`. Columns:
 A client for the partner API built on `requests`. Keep the constructor arguments:
 `ApiClient(base_url, api_key, timeout=2.0, max_retries=4, backoff=0.5, sleep=time.sleep)`.
 
-**`get_json(path, params=None)`**
+**`get_json(path, params=None)`can no**
+
 1. Send `GET base_url + path` with the header `X-API-Key` and the given `timeout`.
 2. **200:** return the parsed JSON.
 3. **Retry** on 429, 500, 502, 503 and 504, on a timeout and on a connection error.
@@ -120,6 +123,7 @@ A client for the partner API built on `requests`. Keep the constructor arguments
    connection error.
 
 **`get_rates(day)`**
+
 - Returns the `rates` dict for `day`.
 - **404 fallback:** if the API answers 404, try the previous day, going back at most 7 days. If
   none has rates, raise `ApiError`.
@@ -135,14 +139,14 @@ A client for the partner API built on `requests`. Keep the constructor arguments
 One row for **every carrier in carriers.json**, including carriers with no shipments, sorted by
 `carrier_code`. **Cancelled shipments are excluded from every column.**
 
-| Column | Value |
-|---|---|
-| `carrier_code`, `carrier_name` | from carriers.json |
-| `shipments` | number of shipments |
-| `delivered` | shipments with a `delivered_at` |
-| `on_time_rate` | on-time shipments ÷ shipments whose `on_time` is not `None`, rounded to 4 decimals. `None` if there are none |
-| `avg_transit_hours` | mean `transit_hours` of delivered shipments, rounded to 2 decimals. `None` if there are none |
-| `revenue_usd` | sum of `cost ÷ get_rate(created_at.date(), currency)`, rounded to 2 decimals. `0.0` if there are none |
+| Column                             | Value                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `carrier_code`, `carrier_name` | from carriers.json                                                                                                  |
+| `shipments`                      | number of shipments                                                                                                 |
+| `delivered`                      | shipments with a `delivered_at`                                                                                   |
+| `on_time_rate`                   | on-time shipments ÷ shipments whose `on_time` is not `None`, rounded to 4 decimals. `None` if there are none |
+| `avg_transit_hours`              | mean `transit_hours` of delivered shipments, rounded to 2 decimals. `None` if there are none                    |
+| `revenue_usd`                    | sum of `cost ÷ get_rate(created_at.date(), currency)`, rounded to 2 decimals. `0.0` if there are none          |
 
 `get_rate` is a function. In the pipeline you pass `ApiClient.get_rate`. The tests pass their
 own.
@@ -166,6 +170,7 @@ python -m shipfast.main --data DATA_DIR --out OUT_DIR --api-url URL --api-key KE
 ```
 
 **What it does:**
+
 1. Read the reference data and the shipments, and clean them (T4).
 2. Read the events (T5) and compute the delivery metrics (T6).
 3. Build the carrier report with rates from the API (T7, T8).
@@ -174,13 +179,13 @@ python -m shipfast.main --data DATA_DIR --out OUT_DIR --api-url URL --api-key KE
 
 **What it writes to `OUT_DIR`** (create the folder if needed):
 
-| File | Content and format |
-|---|---|
-| `clean_shipments.csv` | the T4 columns. Datetimes as `YYYY-MM-DD HH:MM:SS`, dates as `YYYY-MM-DD`, `weight_kg` with 3 decimals, `cost` with 2 decimals, empty for `None` |
-| `rejects.csv` | `row,shipment_id,reason` |
-| `delivery_metrics.csv` | the T6 columns. `transit_hours` with 2 decimals, `on_time` as `true`/`false`, empty for `None` |
-| `carrier_report.csv` | the T8 columns. Rates with 4 decimals, hours and revenue with 2, empty for `None` |
-| `summary.json` | see below |
+| File                     | Content and format                                                                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clean_shipments.csv`  | the T4 columns. Datetimes as `YYYY-MM-DD HH:MM:SS`, dates as `YYYY-MM-DD`, `weight_kg` with 3 decimals, `cost` with 2 decimals, empty for `None` |
+| `rejects.csv`          | `row,shipment_id,reason`                                                                                                                                 |
+| `delivery_metrics.csv` | the T6 columns. `transit_hours` with 2 decimals, `on_time` as `true`/`false`, empty for `None`                                                   |
+| `carrier_report.csv`   | the T8 columns. Rates with 4 decimals, hours and revenue with 2, empty for `None`                                                                        |
+| `summary.json`         | see below                                                                                                                                                  |
 
 `summary.json` contains:
 
